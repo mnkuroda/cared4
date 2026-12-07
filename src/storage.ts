@@ -55,6 +55,24 @@ export function isHouseholdOwner(householdId: string): boolean {
 
 const KNOWN_NAMES_KEY = 'cared4:knownNames'
 
+export const DEFAULT_HELPER_NAMES = ['Evi', 'Sarina', 'Chris', 'Robert'] as const
+
+function mergeNameLists(...lists: readonly (readonly string[])[]): string[] {
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const list of lists) {
+    for (const name of list) {
+      const trimmed = name.trim()
+      if (!trimmed) continue
+      const key = trimmed.toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      result.push(trimmed)
+    }
+  }
+  return result
+}
+
 export function getRememberedName(): string {
   return localStorage.getItem(LAST_NAME_KEY) ?? ''
 }
@@ -66,7 +84,7 @@ export function rememberName(name: string): void {
   rememberKnownName(trimmed)
 }
 
-export function getKnownNames(): string[] {
+function readStoredKnownNames(): string[] {
   try {
     const raw = localStorage.getItem(KNOWN_NAMES_KEY)
     if (!raw) return []
@@ -80,10 +98,14 @@ export function getKnownNames(): string[] {
   }
 }
 
+export function getKnownNames(): string[] {
+  return mergeNameLists(readStoredKnownNames(), DEFAULT_HELPER_NAMES)
+}
+
 export function rememberKnownName(name: string): void {
   const trimmed = name.trim()
   if (!trimmed) return
-  const next = [trimmed, ...getKnownNames().filter((item) => item.toLowerCase() !== trimmed.toLowerCase())]
+  const next = mergeNameLists([trimmed], readStoredKnownNames())
   localStorage.setItem(KNOWN_NAMES_KEY, JSON.stringify(next.slice(0, 24)))
 }
 

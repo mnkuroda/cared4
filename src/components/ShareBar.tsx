@@ -80,7 +80,7 @@ export function ShareBar({ householdId, householdName, onLeave }: ShareBarProps)
               </div>
 
               <p className="door-qr__hint">
-                Before 9am → morning feeding. After 9am → midday let-out.
+                Scanning signs them up for whichever care time is closest right now.
               </p>
               <p className="door-qr__link">
                 <a href={doorLink}>{doorLink}</a>

@@ -103,42 +103,30 @@ function slotMinutes(time: string): number {
   return (Number.isFinite(hours) ? hours : 0) * 60 + (Number.isFinite(minutes) ? minutes : 0)
 }
 
-function slotHasLetOut(slot: ScheduleSlot): boolean {
-  return slot.tasks.some((task) => /let.*out|dog/i.test(task))
-}
-
-function slotHasFeeding(slot: ScheduleSlot): boolean {
-  return slot.tasks.some((task) => /feed/i.test(task))
-}
-
 /**
- * Pick the visit a door scan should claim.
- * Before 9am → morning feeding. At/after 9am → midday let-out.
+ * Pick the visit a door scan should claim: the care time closest to now.
+ * Example: scanning at 1:00pm with slots at 10am and 2pm → 2pm.
  */
 export function pickDoorSlot(
   slots: ScheduleSlot[],
   now = new Date(),
 ): ScheduleSlot | null {
   if (slots.length === 0) return null
-  const sorted = [...slots].sort((a, b) => a.time.localeCompare(b.time))
-  const afterNine = now.getHours() * 60 + now.getMinutes() >= 9 * 60
+  const nowMinutes = now.getHours() * 60 + now.getMinutes()
 
-  if (afterNine) {
-    const midday = sorted.filter((slot) => {
-      const minutes = slotMinutes(slot.time)
-      return minutes >= 9 * 60 && minutes < 14 * 60
-    })
-    const letOut = midday.find(slotHasLetOut) ?? sorted.find(slotHasLetOut)
-    if (letOut) return letOut
-    if (midday.length > 0) return midday[0]
-  } else {
-    const morning = sorted.filter((slot) => slotMinutes(slot.time) < 9 * 60)
-    const feeding = morning.find(slotHasFeeding) ?? sorted.find(slotHasFeeding)
-    if (feeding) return feeding
-    if (morning.length > 0) return morning[0]
+  let best = slots[0]
+  let bestScore = Number.POSITIVE_INFINITY
+  for (const slot of slots) {
+    const minutes = slotMinutes(slot.time)
+    const distance = Math.abs(minutes - nowMinutes)
+    // Prefer an upcoming slot when distances tie (e.g. exactly between two times).
+    const score = distance * 2 + (minutes < nowMinutes ? 1 : 0)
+    if (score < bestScore) {
+      bestScore = score
+      best = slot
+    }
   }
-
-  return sorted[0]
+  return best
 }
 
 export function monthMatrix(year: number, monthIndex: number): (string | null)[][] {
