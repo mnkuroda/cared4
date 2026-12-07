@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { formatSlotTime, parseDateKey, routineLabel } from '../lib/careStatus'
 import {
   getKnownNames,
@@ -75,7 +76,7 @@ export function ClaimOpenTask({
     }
   }
 
-  return (
+  return createPortal(
     <div className="claim-sheet" role="dialog" aria-modal="true" aria-labelledby="claim-title">
       <button type="button" className="claim-sheet__backdrop" aria-label="Close" onClick={onCancel} />
       <div className="claim-sheet__panel">
@@ -145,6 +146,7 @@ export function ClaimOpenTask({
           </p>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

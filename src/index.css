@@ -101,7 +101,7 @@ p {
   max-width: 100%;
   margin: 0 auto;
   padding: 1.25rem 0 3rem;
-  animation: rise 0.55s ease both;
+  animation: rise 0.55s ease;
   box-sizing: border-box;
   min-width: 0;
 }
@@ -123,7 +123,7 @@ p {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -1106,9 +1106,12 @@ textarea {
 .claim-sheet {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: 1000;
   display: grid;
   align-items: end;
+  width: 100vw;
+  max-width: 100%;
+  pointer-events: auto;
 }
 
 .claim-sheet__backdrop {
@@ -1292,28 +1295,29 @@ textarea {
 }
 
 @media print {
-  body * {
-    visibility: hidden;
+  .claim-sheet__backdrop,
+  .topbar,
+  .tabs,
+  .main,
+  .local-note,
+  .door-qr .btn {
+    display: none !important;
   }
 
-  .door-qr,
-  .door-qr * {
-    visibility: visible;
+  .claim-sheet {
+    position: static;
+    display: block;
+    width: auto;
   }
 
-  .door-qr {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    padding: 1.5rem;
+  .claim-sheet__panel.door-qr {
     border: 0;
     box-shadow: none;
+    border-radius: 0;
+    margin: 0;
+    max-height: none;
     background: white;
-  }
-
-  .door-qr .btn,
-  .door-qr .claim-sheet__header .btn {
-    display: none;
+    padding: 1.5rem;
   }
 }
 
