@@ -9,6 +9,9 @@ interface ShareBarProps {
   notifyTopic?: string
   canManageAlerts?: boolean
   onSaveNotifyTopic?: (topic: string) => void | Promise<void>
+  onTestNotifyTopic?: (
+    topic?: string,
+  ) => Promise<{ ok: boolean; topic?: string; error?: string; status?: number }>
   onLeave: () => void
 }
 
@@ -18,6 +21,7 @@ export function ShareBar({
   notifyTopic = '',
   canManageAlerts = false,
   onSaveNotifyTopic,
+  onTestNotifyTopic,
   onLeave,
 }: ShareBarProps) {
   const [copied, setCopied] = useState(false)
@@ -26,6 +30,8 @@ export function ShareBar({
   const [topicDraft, setTopicDraft] = useState(notifyTopic)
   const [savingAlerts, setSavingAlerts] = useState(false)
   const [alertsSaved, setAlertsSaved] = useState(false)
+  const [testingAlert, setTestingAlert] = useState(false)
+  const [testMessage, setTestMessage] = useState<string | null>(null)
   const doorLink = useMemo(() => doorUrl(householdId), [householdId])
   const qrSrc = useMemo(() => doorQrImageUrl(householdId, 320), [householdId])
 
@@ -44,12 +50,35 @@ export function ShareBar({
     event.preventDefault()
     if (!onSaveNotifyTopic || savingAlerts) return
     setSavingAlerts(true)
+    setTestMessage(null)
     try {
       await onSaveNotifyTopic(topicDraft.trim())
       setAlertsSaved(true)
       window.setTimeout(() => setAlertsSaved(false), 2000)
     } finally {
       setSavingAlerts(false)
+    }
+  }
+
+  async function handleTestAlert() {
+    if (!onTestNotifyTopic || testingAlert) return
+    setTestingAlert(true)
+    setTestMessage(null)
+    try {
+      const topic = topicDraft.trim()
+      if (onSaveNotifyTopic && topic && topic !== notifyTopic.trim()) {
+        await onSaveNotifyTopic(topic)
+      }
+      const result = await onTestNotifyTopic(topic)
+      if (result.ok) {
+        setTestMessage(
+          `Sent to “${result.topic}”. Check the ntfy app (and that notifications are allowed).`,
+        )
+      } else {
+        setTestMessage(result.error || 'Test alert failed.')
+      }
+    } finally {
+      setTestingAlert(false)
     }
   }
 
@@ -204,6 +233,15 @@ export function ShareBar({
                 <button type="submit" className="btn btn--primary" disabled={savingAlerts}>
                   {savingAlerts ? 'Saving…' : alertsSaved ? 'Saved' : 'Save alerts'}
                 </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={handleTestAlert}
+                  disabled={testingAlert || savingAlerts}
+                >
+                  {testingAlert ? 'Sending…' : 'Test alert'}
+                </button>
+                {testMessage && <p className="claim-sheet__hint">{testMessage}</p>}
                 {notifyTopic ? (
                   <p className="claim-sheet__hint">Alerts are on for topic “{notifyTopic}”.</p>
                 ) : (

@@ -37,6 +37,7 @@ export default function App() {
     removeAssignment,
     claimOpenTask,
     saveNotifyTopic,
+    testNotifyTopic,
   } = useHousehold()
   const [tab, setTab] = useState<TabId>('calendar')
   const [doorMode, setDoorMode] = useState(() => isDoorScan())
@@ -105,6 +106,7 @@ export default function App() {
           notifyTopic={household.notifyTopic ?? ''}
           canManageAlerts={isOwner}
           onSaveNotifyTopic={saveNotifyTopic}
+          onTestNotifyTopic={testNotifyTopic}
           onLeave={leaveHousehold}
         />
       </header>

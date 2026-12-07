@@ -13,7 +13,7 @@ import {
   updateTripRemote,
   uploadCarePhoto,
 } from '../api/households'
-import { notifyCheckIn } from '../lib/notify'
+import { notifyCheckIn, sendPhoneAlert } from '../lib/notify'
 import { prepareCarePhoto } from '../lib/photo'
 import { isCloudConfigured } from '../lib/supabase'
 import {
@@ -207,6 +207,27 @@ export function useHousehold() {
       }
     },
     [household, refresh],
+  )
+
+  const testNotifyTopic = useCallback(
+    async (topicOverride?: string) => {
+      if (!household) {
+        return { ok: false as const, error: 'No household loaded.' }
+      }
+      const topic = (topicOverride ?? household.notifyTopic)?.trim()
+      if (!topic) {
+        return {
+          ok: false as const,
+          error: 'Save an ntfy topic first, then try Test alert.',
+        }
+      }
+      return sendPhoneAlert(
+        topic,
+        `${household.name}: test alert`,
+        'If you see this on your phone, cared4 alerts are working.',
+      )
+    },
+    [household],
   )
 
   const addTrip = useCallback(
@@ -412,5 +433,6 @@ export function useHousehold() {
     removeAssignment,
     claimOpenTask,
     saveNotifyTopic,
+    testNotifyTopic,
   }
 }
