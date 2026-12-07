@@ -70,6 +70,8 @@ export interface Household {
   checkIns: CheckIn[]
   trips: Trip[]
   assignments: Assignment[]
+  /** ntfy.sh topic (or full webhook URL) for phone alerts on check-in. */
+  notifyTopic?: string
   createdAt: string
 }
 

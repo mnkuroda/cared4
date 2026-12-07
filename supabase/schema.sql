@@ -4,6 +4,7 @@ create table if not exists public.households (
   id text primary key,
   name text not null,
   tasks jsonb not null default '[]'::jsonb,
+  notify_topic text,
   created_at timestamptz not null default now()
 );
 

@@ -15,6 +15,7 @@ type HouseholdRow = {
   id: string
   name: string
   tasks: string[]
+  notify_topic?: string | null
   created_at: string
 }
 
@@ -151,6 +152,7 @@ export async function fetchHousehold(id: string): Promise<Household | null> {
     id: household.id,
     name: household.name,
     tasks: migrateTasks(household.tasks ?? [...DEFAULT_TASKS]),
+    notifyTopic: household.notify_topic ?? '',
     createdAt: household.created_at,
     checkIns: ((checkInRows ?? []) as CheckInRow[]).map(mapCheckIn),
     trips: ((tripRows ?? []) as TripRow[]).map(mapTrip),
@@ -202,6 +204,18 @@ export async function insertCheckIn(householdId: string, checkIn: CheckIn): Prom
     at: checkIn.at,
     photo_url: checkIn.photoUrl ?? null,
   })
+  if (error) throw error
+}
+
+export async function updateNotifyTopic(
+  householdId: string,
+  notifyTopic: string,
+): Promise<void> {
+  const client = requireClient()
+  const { error } = await client
+    .from('households')
+    .update({ notify_topic: notifyTopic.trim() || null })
+    .eq('id', householdId)
   if (error) throw error
 }
 

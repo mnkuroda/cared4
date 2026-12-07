@@ -1,0 +1,23 @@
+name: Missed care alerts
+
+on:
+  schedule:
+    # Every 30 minutes. Logic uses America/New_York for "today" and slot times.
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check for missed care and notify
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          CARE_TZ: America/New_York
+          CARE_GRACE_MINUTES: '45'
+        run: node scripts/missed-care-notify.mjs

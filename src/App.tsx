@@ -36,6 +36,7 @@ export default function App() {
     saveAssignments,
     removeAssignment,
     claimOpenTask,
+    saveNotifyTopic,
   } = useHousehold()
   const [tab, setTab] = useState<TabId>('calendar')
   const [doorMode, setDoorMode] = useState(() => isDoorScan())
@@ -101,6 +102,9 @@ export default function App() {
         <ShareBar
           householdId={household.id}
           householdName={household.name}
+          notifyTopic={household.notifyTopic ?? ''}
+          canManageAlerts={isOwner}
+          onSaveNotifyTopic={saveNotifyTopic}
           onLeave={leaveHousehold}
         />
       </header>

@@ -9,9 +9,11 @@ import {
   insertCheckIn,
   insertTrip,
   subscribeHousehold,
+  updateNotifyTopic,
   updateTripRemote,
   uploadCarePhoto,
 } from '../api/households'
+import { notifyCheckIn } from '../lib/notify'
 import { prepareCarePhoto } from '../lib/photo'
 import { isCloudConfigured } from '../lib/supabase'
 import {
@@ -175,8 +177,32 @@ export function useHousehold() {
           checkIns: [saved, ...household.checkIns],
         })
         await insertCheckIn(household.id, saved)
+        void notifyCheckIn(household.notifyTopic, household.name, saved)
       } catch (err) {
         setError(errorMessage(err, 'Could not save check-in.'))
+        await refresh(household.id)
+      }
+    },
+    [household, refresh],
+  )
+
+  const saveNotifyTopic = useCallback(
+    async (notifyTopic: string) => {
+      if (!household || !isHouseholdOwner(household.id)) {
+        setError('Only the household creator can change phone alerts.')
+        return
+      }
+      setError(null)
+      setHousehold({ ...household, notifyTopic })
+      try {
+        await updateNotifyTopic(household.id, notifyTopic)
+      } catch (err) {
+        setError(
+          errorMessage(
+            err,
+            'Could not save phone alerts. Run supabase/notify.sql in Supabase first.',
+          ),
+        )
         await refresh(household.id)
       }
     },
@@ -385,5 +411,6 @@ export function useHousehold() {
     saveAssignments,
     removeAssignment,
     claimOpenTask,
+    saveNotifyTopic,
   }
 }

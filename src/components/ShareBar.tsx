@@ -1,16 +1,31 @@
 import { useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { doorQrImageUrl, doorUrl, shareUrl } from '../storage'
 
 interface ShareBarProps {
   householdId: string
   householdName: string
+  notifyTopic?: string
+  canManageAlerts?: boolean
+  onSaveNotifyTopic?: (topic: string) => void | Promise<void>
   onLeave: () => void
 }
 
-export function ShareBar({ householdId, householdName, onLeave }: ShareBarProps) {
+export function ShareBar({
+  householdId,
+  householdName,
+  notifyTopic = '',
+  canManageAlerts = false,
+  onSaveNotifyTopic,
+  onLeave,
+}: ShareBarProps) {
   const [copied, setCopied] = useState(false)
   const [showDoorQr, setShowDoorQr] = useState(false)
+  const [showAlerts, setShowAlerts] = useState(false)
+  const [topicDraft, setTopicDraft] = useState(notifyTopic)
+  const [savingAlerts, setSavingAlerts] = useState(false)
+  const [alertsSaved, setAlertsSaved] = useState(false)
   const doorLink = useMemo(() => doorUrl(householdId), [householdId])
   const qrSrc = useMemo(() => doorQrImageUrl(householdId, 320), [householdId])
 
@@ -22,6 +37,19 @@ export function ShareBar({ householdId, householdName, onLeave }: ShareBarProps)
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
       window.prompt('Copy this household link:', link)
+    }
+  }
+
+  async function handleSaveAlerts(event: FormEvent) {
+    event.preventDefault()
+    if (!onSaveNotifyTopic || savingAlerts) return
+    setSavingAlerts(true)
+    try {
+      await onSaveNotifyTopic(topicDraft.trim())
+      setAlertsSaved(true)
+      window.setTimeout(() => setAlertsSaved(false), 2000)
+    } finally {
+      setSavingAlerts(false)
     }
   }
 
@@ -40,6 +68,18 @@ export function ShareBar({ householdId, householdName, onLeave }: ShareBarProps)
         <button type="button" className="btn btn--ghost" onClick={() => setShowDoorQr(true)}>
           Door QR
         </button>
+        {canManageAlerts && (
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => {
+              setTopicDraft(notifyTopic)
+              setShowAlerts(true)
+            }}
+          >
+            Phone alerts
+          </button>
+        )}
         <button type="button" className="btn btn--ghost" onClick={onLeave}>
           Leave
         </button>
@@ -92,6 +132,84 @@ export function ShareBar({ householdId, householdName, onLeave }: ShareBarProps)
               >
                 Print QR
               </button>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {showAlerts &&
+        createPortal(
+          <div
+            className="claim-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="phone-alerts-title"
+          >
+            <button
+              type="button"
+              className="claim-sheet__backdrop"
+              aria-label="Close"
+              onClick={() => setShowAlerts(false)}
+            />
+            <div className="claim-sheet__panel">
+              <header className="claim-sheet__header">
+                <div>
+                  <p className="claim-sheet__eyebrow">{householdName}</p>
+                  <h3 id="phone-alerts-title">Phone alerts</h3>
+                  <p>
+                    Get a push on your phone whenever someone logs a check-in. Free via{' '}
+                    <a href="https://ntfy.sh" target="_blank" rel="noreferrer">
+                      ntfy.sh
+                    </a>
+                    .
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => setShowAlerts(false)}
+                >
+                  Close
+                </button>
+              </header>
+
+              <ol className="alert-steps">
+                <li>Install the ntfy app on your phone.</li>
+                <li>
+                  Subscribe to a private topic, like <code>cared4-kuroda-pets</code>.
+                </li>
+                <li>Paste that topic below and save.</li>
+                <li>
+                  Run <code>supabase/notify.sql</code> in Supabase so alerts can be stored.
+                </li>
+                <li>
+                  You’ll get a push on each check-in, plus a reminder if a care time passes with
+                  no check-in (about 45 minutes late), and another if nothing was logged by 8pm.
+                </li>
+              </ol>
+
+              <form className="stack-form" onSubmit={handleSaveAlerts}>
+                <label>
+                  <span>ntfy topic</span>
+                  <input
+                    value={topicDraft}
+                    onChange={(e) => setTopicDraft(e.target.value)}
+                    placeholder="cared4-kuroda-pets"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    disabled={savingAlerts}
+                  />
+                </label>
+                <button type="submit" className="btn btn--primary" disabled={savingAlerts}>
+                  {savingAlerts ? 'Saving…' : alertsSaved ? 'Saved' : 'Save alerts'}
+                </button>
+                {notifyTopic ? (
+                  <p className="claim-sheet__hint">Alerts are on for topic “{notifyTopic}”.</p>
+                ) : (
+                  <p className="claim-sheet__hint">No topic saved yet — alerts are off.</p>
+                )}
+              </form>
             </div>
           </div>,
           document.body,

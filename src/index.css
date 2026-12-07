@@ -1294,6 +1294,21 @@ textarea {
   color: var(--forest-deep);
 }
 
+.alert-steps {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  color: var(--ink-soft);
+  display: grid;
+  gap: 0.35rem;
+}
+
+.alert-steps code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: rgba(42, 107, 78, 0.1);
+  padding: 0.05rem 0.35rem;
+  border-radius: 6px;
+}
+
 @media print {
   .claim-sheet__backdrop,
   .topbar,

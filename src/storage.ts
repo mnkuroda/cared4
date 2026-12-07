@@ -24,6 +24,7 @@ export function createHousehold(name: string): Household {
     checkIns: [],
     trips: [],
     assignments: [],
+    notifyTopic: '',
     createdAt: new Date().toISOString(),
   }
 }
