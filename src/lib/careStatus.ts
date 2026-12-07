@@ -98,6 +98,51 @@ export function routineLabel(time: string): string {
   return 'Night Routine'
 }
 
+function slotMinutes(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number)
+  return (Number.isFinite(hours) ? hours : 0) * 60 + (Number.isFinite(minutes) ? minutes : 0)
+}
+
+/**
+ * Pick the visit a door scan should claim.
+ * Morning leans toward early feeding; late morning / midday leans toward let-out.
+ */
+export function pickDoorSlot(
+  slots: ScheduleSlot[],
+  now = new Date(),
+): ScheduleSlot | null {
+  if (slots.length === 0) return null
+  const sorted = [...slots].sort((a, b) => a.time.localeCompare(b.time))
+  const nowMinutes = now.getHours() * 60 + now.getMinutes()
+
+  // Prefer slots in the window that matches the door-scan use case.
+  const windowSlots =
+    nowMinutes < 10 * 60
+      ? sorted.filter((slot) => slotMinutes(slot.time) < 10 * 60)
+      : nowMinutes < 14 * 60
+        ? sorted.filter((slot) => {
+            const minutes = slotMinutes(slot.time)
+            return minutes >= 10 * 60 && minutes < 14 * 60
+          })
+        : sorted.filter((slot) => slotMinutes(slot.time) >= 14 * 60)
+
+  const candidates = windowSlots.length > 0 ? windowSlots : sorted
+
+  let best = candidates[0]
+  let bestScore = Number.POSITIVE_INFINITY
+  for (const slot of candidates) {
+    const minutes = slotMinutes(slot.time)
+    let score = Math.abs(minutes - nowMinutes)
+    // Prefer upcoming / recent visits over ones much earlier in the day.
+    if (minutes < nowMinutes - 75) score += 180
+    if (score < bestScore) {
+      bestScore = score
+      best = slot
+    }
+  }
+  return best
+}
+
 export function monthMatrix(year: number, monthIndex: number): (string | null)[][] {
   const first = new Date(year, monthIndex, 1)
   const startPad = first.getDay()

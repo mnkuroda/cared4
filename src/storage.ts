@@ -106,6 +106,30 @@ export function newAssignmentId(): string {
 export function shareUrl(householdId: string): string {
   const url = new URL(window.location.href)
   url.searchParams.set('h', householdId)
+  url.searchParams.delete('door')
   url.hash = ''
   return url.toString()
+}
+
+/** Front-door QR target: opens a quick assign flow for the nearest visit. */
+export function doorUrl(householdId: string): string {
+  const url = new URL(shareUrl(householdId))
+  url.searchParams.set('door', '1')
+  return url.toString()
+}
+
+export function isDoorScan(): boolean {
+  return new URLSearchParams(window.location.search).get('door') === '1'
+}
+
+export function clearDoorScan(): void {
+  const url = new URL(window.location.href)
+  if (!url.searchParams.has('door')) return
+  url.searchParams.delete('door')
+  window.history.replaceState({}, '', url.toString())
+}
+
+export function doorQrImageUrl(householdId: string, size = 320): string {
+  const data = encodeURIComponent(doorUrl(householdId))
+  return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=12&data=${data}`
 }

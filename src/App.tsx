@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ActivityLog } from './components/ActivityLog'
 import { CareCalendar } from './components/CareCalendar'
 import { CheckInForm } from './components/CheckInForm'
+import { DoorArrive } from './components/DoorArrive'
 import { ScheduleView } from './components/ScheduleView'
 import { ShareBar } from './components/ShareBar'
 import { Welcome } from './components/Welcome'
 import { useHousehold } from './hooks/useHousehold'
+import { isDoorScan } from './storage'
 import type { TabId } from './types'
 
 const TABS: { id: TabId; label: string }[] = [
@@ -36,6 +38,15 @@ export default function App() {
     claimOpenTask,
   } = useHousehold()
   const [tab, setTab] = useState<TabId>('calendar')
+  const [doorMode, setDoorMode] = useState(() => isDoorScan())
+
+  const knownNames = useMemo(() => {
+    if (!household) return [] as string[]
+    return [
+      ...household.checkIns.map((entry) => entry.personName),
+      ...household.assignments.map((entry) => entry.personName),
+    ]
+  }, [household])
 
   if (!ready) {
     return <div className="boot">Loading…</div>
@@ -51,6 +62,34 @@ export default function App() {
           onCreate={startHousehold}
           onJoin={joinHousehold}
         />
+      </div>
+    )
+  }
+
+  if (doorMode) {
+    return (
+      <div className="app-shell app-shell--door">
+        <header className="topbar">
+          <p className="brand brand--sm">cared4</p>
+        </header>
+        {error && (
+          <div className="banner banner--error" role="alert">
+            {error}
+          </div>
+        )}
+        <main className="main">
+          <DoorArrive
+            trips={household.trips}
+            assignments={household.assignments}
+            knownNames={knownNames}
+            householdName={household.name}
+            onClaim={claimOpenTask}
+            onDismiss={() => {
+              setDoorMode(false)
+              setTab('calendar')
+            }}
+          />
+        </main>
       </div>
     )
   }
@@ -92,10 +131,7 @@ export default function App() {
             trips={household.trips}
             checkIns={household.checkIns}
             assignments={household.assignments}
-            knownNames={[
-              ...household.checkIns.map((entry) => entry.personName),
-              ...household.assignments.map((entry) => entry.personName),
-            ]}
+            knownNames={knownNames}
             onCheckIn={() => setTab('checkin')}
             onClaimOpenTask={claimOpenTask}
           />
@@ -103,10 +139,7 @@ export default function App() {
         {tab === 'checkin' && (
           <CheckInForm
             tasks={household.tasks}
-            knownNames={[
-              ...household.checkIns.map((entry) => entry.personName),
-              ...household.assignments.map((entry) => entry.personName),
-            ]}
+            knownNames={knownNames}
             onSubmit={addCheckIn}
           />
         )}
@@ -116,10 +149,7 @@ export default function App() {
             trips={household.trips}
             tasks={household.tasks}
             assignments={household.assignments}
-            knownNames={[
-              ...household.checkIns.map((entry) => entry.personName),
-              ...household.assignments.map((entry) => entry.personName),
-            ]}
+            knownNames={knownNames}
             canManage={isOwner}
             onAdd={addTrip}
             onUpdate={updateTrip}
