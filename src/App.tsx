@@ -7,7 +7,7 @@ import { ScheduleView } from './components/ScheduleView'
 import { ShareBar } from './components/ShareBar'
 import { Welcome } from './components/Welcome'
 import { useHousehold } from './hooks/useHousehold'
-import { isDoorScan } from './storage'
+import { getKnownNames, isDoorScan } from './storage'
 import type { TabId } from './types'
 
 const TABS: { id: TabId; label: string }[] = [
@@ -43,11 +43,20 @@ export default function App() {
   const [doorMode, setDoorMode] = useState(() => isDoorScan())
 
   const knownNames = useMemo(() => {
-    if (!household) return [] as string[]
-    return [
+    if (!household) return getKnownNames()
+    const fromHousehold = [
       ...household.checkIns.map((entry) => entry.personName),
       ...household.assignments.map((entry) => entry.personName),
     ]
+    // Keep seeded helpers (Evi/Sarina/Chris/Robert) even before they've been assigned.
+    return Array.from(
+      new Map(
+        [...getKnownNames(), ...fromHousehold]
+          .map((name) => name.trim())
+          .filter(Boolean)
+          .map((name) => [name.toLowerCase(), name] as const),
+      ).values(),
+    )
   }, [household])
 
   if (!ready) {

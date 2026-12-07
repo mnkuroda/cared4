@@ -208,14 +208,13 @@ export function CareCalendar({
   const selectedTrip = activeTripOn(trips, selectedKey)
 
   const helperLegend = useMemo(() => {
-    const names = uniqueNames(
-      (selectedTrip
+    const assigned = (
+      selectedTrip
         ? assignments.filter((item) => item.tripId === selectedTrip.id)
         : assignments
-      ).map((item) => item.personName),
-    )
-    return names
-  }, [assignments, selectedTrip])
+    ).map((item) => item.personName)
+    return uniqueNames([...knownNames, ...assigned])
+  }, [assignments, knownNames, selectedTrip])
 
   const monthLabel = new Date(cursor.year, cursor.month, 1).toLocaleDateString(
     undefined,
@@ -432,7 +431,7 @@ export function CareCalendar({
                   )}
                   {people.length > 0 && (
                     <span className="cal-cell__avatars" aria-hidden="true">
-                      {people.slice(0, 3).map((name) => {
+                      {people.map((name) => {
                         const color = personColor(name)
                         return (
                           <i
