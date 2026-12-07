@@ -103,9 +103,17 @@ function slotMinutes(time: string): number {
   return (Number.isFinite(hours) ? hours : 0) * 60 + (Number.isFinite(minutes) ? minutes : 0)
 }
 
+function slotHasLetOut(slot: ScheduleSlot): boolean {
+  return slot.tasks.some((task) => /let.*out|dog/i.test(task))
+}
+
+function slotHasFeeding(slot: ScheduleSlot): boolean {
+  return slot.tasks.some((task) => /feed/i.test(task))
+}
+
 /**
  * Pick the visit a door scan should claim.
- * Morning leans toward early feeding; late morning / midday leans toward let-out.
+ * Before 9am → morning feeding. At/after 9am → midday let-out.
  */
 export function pickDoorSlot(
   slots: ScheduleSlot[],
@@ -113,34 +121,24 @@ export function pickDoorSlot(
 ): ScheduleSlot | null {
   if (slots.length === 0) return null
   const sorted = [...slots].sort((a, b) => a.time.localeCompare(b.time))
-  const nowMinutes = now.getHours() * 60 + now.getMinutes()
+  const afterNine = now.getHours() * 60 + now.getMinutes() >= 9 * 60
 
-  // Prefer slots in the window that matches the door-scan use case.
-  const windowSlots =
-    nowMinutes < 10 * 60
-      ? sorted.filter((slot) => slotMinutes(slot.time) < 10 * 60)
-      : nowMinutes < 14 * 60
-        ? sorted.filter((slot) => {
-            const minutes = slotMinutes(slot.time)
-            return minutes >= 10 * 60 && minutes < 14 * 60
-          })
-        : sorted.filter((slot) => slotMinutes(slot.time) >= 14 * 60)
-
-  const candidates = windowSlots.length > 0 ? windowSlots : sorted
-
-  let best = candidates[0]
-  let bestScore = Number.POSITIVE_INFINITY
-  for (const slot of candidates) {
-    const minutes = slotMinutes(slot.time)
-    let score = Math.abs(minutes - nowMinutes)
-    // Prefer upcoming / recent visits over ones much earlier in the day.
-    if (minutes < nowMinutes - 75) score += 180
-    if (score < bestScore) {
-      bestScore = score
-      best = slot
-    }
+  if (afterNine) {
+    const midday = sorted.filter((slot) => {
+      const minutes = slotMinutes(slot.time)
+      return minutes >= 9 * 60 && minutes < 14 * 60
+    })
+    const letOut = midday.find(slotHasLetOut) ?? sorted.find(slotHasLetOut)
+    if (letOut) return letOut
+    if (midday.length > 0) return midday[0]
+  } else {
+    const morning = sorted.filter((slot) => slotMinutes(slot.time) < 9 * 60)
+    const feeding = morning.find(slotHasFeeding) ?? sorted.find(slotHasFeeding)
+    if (feeding) return feeding
+    if (morning.length > 0) return morning[0]
   }
-  return best
+
+  return sorted[0]
 }
 
 export function monthMatrix(year: number, monthIndex: number): (string | null)[][] {

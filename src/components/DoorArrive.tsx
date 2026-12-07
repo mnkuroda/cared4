@@ -125,7 +125,8 @@ export function DoorArrive({
       <header className="panel__header">
         <h2>You&apos;re at the door</h2>
         <p>
-          {householdName} — we&apos;ll sign you up for the visit that fits right now.
+          {householdName} — before 9am this is morning feeding; after 9am it&apos;s
+          midday let-out.
         </p>
       </header>
 
